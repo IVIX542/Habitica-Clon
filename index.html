@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Habitica Clone</title>
+    <style>
+        :root {
+            /* Colors extracted/approximated from screenshots */
+            --bg-app: #181123;
+            /* Deep dark purple/black */
+            --bg-header: #1e152a;
+            --bg-card: #241b35;
+            --bg-card-secondary: #302342;
+            --bg-modal: #241b35;
+
+            --primary: #4f2a93;
+            /* Purple accent */
+            --primary-light: #6e45bd;
+            --accent-yellow: #f2c94c;
+            /* XP/Gold */
+            --accent-red: #eb5757;
+            /* Health */
+            --accent-blue: #2d9cdb;
+            /* Mana/Other */
+            --accent-green: #27ae60;
+            /* Gems */
+
+            --text-main: #ffffff;
+            --text-secondary: #a9a9a9;
+
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Typography --- */
+        h1,
+        h2,
+        h3 {
+            font-weight: 600;
+        }
+
+        .text-sm {
+            font-size: 0.85rem;
+        }
+
+        .text-xs {
+            font-size: 0.75rem;
+        }
+
+        .text-muted {
+            color: var(--text-secondary);
+        }
+
+        /* --- Layout --- */
+        #app-header {
+            background-color: var(--bg-header);
+            padding: var(--spacing-md);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        #app-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-md);
+            padding-bottom: 80px;
+            /* Space for FAB and Bottom Nav */
+        }
+
+        #app-nav {
+            background-color: var(--bg-header);
+            height: 60px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            z-index: 10;
+        }
+
+        /* --- Components: Header --- */
+        .user-profile {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-sm);
+            align-items: center;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .avatar-container {
+            width: 64px;
+            height: 64px;
+            background-color: #cdb4db;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            /* Click to edit */
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .avatar-container::after {
+            content: '✎';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-size: 10px;
+            padding: 2px 4px;
+            border-top-left-radius: 4px;
+        }
+
+        .pet-display {
+            font-size: 24px;
+            margin-left: -10px;
+            z-index: 5;
+            filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.5));
+        }
+
+        /* CSS Grid Pixel Avatar */
+        .pixel-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            height: 100%;
+        }
+
+        .pixel {
+            width: 100%;
+            height: 100%;
+        }
+
+        .user-stats {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .bar-container {
+            flex: 1;
+            height: 8px;
+            background-color: rgba(0, 0, 0, 0.4);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .bar-health {
+            background-color: var(--accent-red);
+        }
+
+        .bar-xp {
+            background-color: var(--accent-yellow);
+        }
+
+        .currency-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--spacing-md);
+            margin-top: var(--spacing-xs);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .currency-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .icon-gold {
+            color: var(--accent-yellow);
+        }
+
+        .icon-gem {
+            color: var(--accent-green);
+        }
+
+        /* --- Components: Lists --- */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .task-card {
+            background-color: var(--bg-card);
+            border-radius: var(--radius-sm);
+            display: flex;
+            overflow: hidden;
+            min-height: 60px;
+            position: relative;
+        }
+
+        .habit-btn {
+            width: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            color: white;
+            transition: background 0.2s;
+        }
+
+        .habit-btn.plus {
+            background-color: var(--accent-yellow);
+            color: #5a4a1b;
+        }
+
+        .habit-btn.minus {
+            background-color: var(--accent-yellow);
+            color: #5a4a1b;
+            opacity: 0.8;
+        }
+
+        .habit-btn.disabled {
+            background-color: transparent;
+            color: transparent;
+            pointer-events: none;
+        }
+
+        .task-content {
+            flex: 1;
+            padding: var(--spacing-sm) var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-right: 40px;
+            /* Space for edit button */
+        }
+
+        .daily-check {
+            width: 50px;
+            background-color: rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--text-secondary);
+            border-radius: 4px;
+        }
+
+        .task-card.completed .checkbox {
+            background-color: var(--text-secondary);
+        }
+
+        .task-card.completed {
+            opacity: 0.6;
+        }
+
+        .btn-edit-task {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.2rem;
+            opacity: 0.5;
+        }
+
+        .btn-edit-task:hover {
+            opacity: 1;
+            color: white;
+        }
+
+        /* --- Components: Shop/Rewards --- */
+        .shop-section-title {
+            margin-top: var(--spacing-lg);
+            margin-bottom: var(--spacing-sm);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 4px;
+            color: var(--primary-light);
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: var(--spacing-md);
+        }
+
+        .shop-item {
+            background-color: var(--bg-card);
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-sm);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .shop-item:hover {
+            border-color: var(--primary);
+        }
+
+        .shop-item .item-preview {
+            width: 48px;
+            height: 48px;
+            background-color: rgba(0, 0, 0, 0.2);
+            margin-bottom: var(--spacing-sm);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .shop-item button {
+            margin-top: var(--spacing-xs);
+            background-color: var(--accent-yellow);
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            color: #5a4a1b;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .shop-item button:disabled {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            cursor: default;
+        }
+
+        /* --- Components: FAB --- */
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 56px;
+            height: 56px;
+            background-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            transition: transform 0.2s;
+        }
+
+        .fab i {
+            transform: rotate(-45deg);
+            font-size: 24px;
+            font-style: normal;
+            color: white;
+        }
+
+        .fab:active {
+            transform: translateX(-50%) rotate(45deg) scale(0.95);
+        }
+
+        /* --- Components: Nav --- */
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--primary-light);
+        }
+
+        .nav-icon {
+            font-size: 1.2rem;
+            margin-bottom: 2px;
+            display: block;
+            width: 24px;
+            height: 24px;
+            background-color: currentColor;
+            mask-size: contain;
+            -webkit-mask-size: contain;
+        }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--bg-modal);
+            width: 95%;
+            max-width: 450px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: var(--radius-md);
+            padding: var(--spacing-lg);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: var(--spacing-xs);
+            color: var(--text-secondary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-sm);
+            color: white;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-danger {
+            width: 100%;
+            padding: 12px;
+            background-color: transparent;
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+            border-radius: var(--radius-sm);
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: var(--spacing-md);
+        }
+
+        /* --- Advanced Form Elements --- */
+        .btn-group {
+            display: flex;
+            gap: var(--spacing-sm);
+        }
+
+        .btn-toggle {
+            flex: 1;
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .btn-toggle.active {
+            background-color: var(--primary-light);
+            color: white;
+        }
+
+        .difficulty-options {
+            display: flex;
+            gap: var(--spacing-sm);
+            justify-content: space-between;
+        }
+
+        .difficulty-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            background-color: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .difficulty-btn.active {
+            border-color: var(--primary-light);
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .week-days {
+            display: flex;
+            justify-content: space-between;
+            margin-top: var(--spacing-sm);
+        }
+
+        .day-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .day-circle.active {
+            background-color: var(--primary-light);
+            color: white;
+        }
+
+        .checklist-item {
+            display: flex;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Utility */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header id="app-header">
+        <div class="user-profile">
+            <div class="avatar-wrapper">
+                <div class="avatar-container" onclick="openAvatarModal()">
+                    <div id="header-avatar" class="pixel-grid"></div>
+                </div>
+                <div id="header-pet" class="pet-display"></div>
+            </div>
+            <div class="user-stats">
+                <div class="stat-row">
+                    <span class="icon-heart">❤️</span>
+                    <div class="bar-container">
+                        <div class="bar-fill bar-health" id="health-bar" style="width: 80%;"></div>
+                    </div>
+                    <span class="text-xs" id="health-text">40/50</span>
+                </div>
+                <div class="stat-row">
+                    <span class="icon-star">⭐</span>
+                    <div class="bar-container">
+                        <div class="bar-fill bar-xp" id="xp-bar" style="width: 30%;"></div>
+                    </div>
+                    <span class="text-xs" id="xp-text">30/100</span>
+                </div>
+            </div>
+        </div>
+        <div class="currency-row">
+            <div class="currency-item"><span class="icon-gold">🪙</span> <span id="gold-text">120</span></div>
+            <div class="currency-item"><span class="icon-gem">💎</span> <span id="gem-text">10</span></div>
+        </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main id="app-content">
+        <!-- HABITS VIEW -->
+        <div id="view-habits" class="view-section">
+            <div class="task-list" id="habits-list"></div>
+        </div>
+
+        <!-- DAILIES VIEW -->
+        <div id="view-dailies" class="view-section hidden">
+            <div class="task-list" id="dailies-list"></div>
+        </div>
+
+        <!-- TODOS VIEW -->
+        <div id="view-todos" class="view-section hidden">
+            <div class="task-list" id="todos-list"></div>
+        </div>
+
+        <!-- REWARDS VIEW -->
+        <div id="view-rewards" class="view-section hidden">
+            <h2 style="margin-bottom: 16px;">Recompensas</h2>
+
+            <h3 class="text-muted text-sm" style="margin-bottom:8px;">Personalizadas</h3>
+            <div class="task-list" id="rewards-custom-list" style="margin-bottom: 24px;"></div>
+
+            <h3 class="text-muted text-sm" style="margin-bottom:8px;">Tienda</h3>
+            <div id="shop-container">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- FAB -->
+    <div class="fab" id="fab-add" onclick="openCreateModal()">
+        <i>+</i>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav id="app-nav">
+        <div class="nav-item active" data-target="view-habits">
+            <span class="nav-icon"
+                style="-webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z\'/></svg>'); mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z\'/></svg>');"></span>
+            <span>Hábitos</span>
+        </div>
+        <div class="nav-item" data-target="view-dailies">
+            <span class="nav-icon"
+                style="-webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z\'/></svg>'); mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z\'/></svg>');"></span>
+            <span>Diarias</span>
+        </div>
+        <div class="nav-item" data-target="view-todos">
+            <span class="nav-icon"
+                style="-webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z\'/></svg>'); mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z\'/></svg>');"></span>
+            <span>Tareas</span>
+        </div>
+        <div class="nav-item" data-target="view-rewards">
+            <span class="nav-icon"
+                style="-webkit-mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z\'/></svg>'); mask-image: url('data:image/svg+xml;utf8,<svg viewBox=\'0 0 24 24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z\'/></svg>');"></span>
+            <span>Premios</span>
+        </div>
+    </nav>
+
+    <!-- CREATE/EDIT TASK MODAL -->
+    <div id="modal-create" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Crear Tarea</h3>
+                <span onclick="closeModal('modal-create')" style="cursor:pointer">✕</span>
+            </div>
+
+            <!-- Hidden ID for editing -->
+            <input type="hidden" id="task-id">
+
+            <!-- Common Fields -->
+            <div class="form-group">
+                <label>Tipo</label>
+                <select id="task-type" class="form-control" onchange="toggleTaskFields()">
+                    <option value="habit">Hábito</option>
+                    <option value="daily">Diaria</option>
+                    <option value="todo">Tarea Pendiente</option>
+                    <option value="reward">Recompensa</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Título</label>
+                <input type="text" id="task-title" class="form-control" placeholder="Ej: Leer 10 páginas">
+            </div>
+            <div class="form-group">
+                <label>Notas</label>
+                <input type="text" id="task-notes" class="form-control" placeholder="Detalles adicionales...">
+            </div>
+
+            <!-- Habit Specific Fields -->
+            <div id="fields-habit">
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <div class="btn-group">
+                        <button type="button" class="btn-toggle active" id="btn-pos" onclick="toggleBtn(this)">Positivo
+                            (+)</button>
+                        <button type="button" class="btn-toggle active" id="btn-neg" onclick="toggleBtn(this)">Negativo
+                            (-)</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Dificultad</label>
+                    <div class="difficulty-options">
+                        <div class="difficulty-btn" onclick="selectDifficulty(this, 'trivial')" title="Trivial">T</div>
+                        <div class="difficulty-btn active" onclick="selectDifficulty(this, 'easy')" title="Fácil">F
+                        </div>
+                        <div class="difficulty-btn" onclick="selectDifficulty(this, 'medium')" title="Intermedio">I
+                        </div>
+                        <div class="difficulty-btn" onclick="selectDifficulty(this, 'hard')" title="Difícil">D</div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Resetear contador</label>
+                    <select id="habit-reset" class="form-control">
+                        <option value="daily">Diariamente</option>
+                        <option value="weekly">Semanalmente</option>
+                        <option value="monthly">Mensualmente</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Daily Specific Fields -->
+            <div id="fields-daily" class="hidden">
+                <div class="form-group">
+                    <label>Lista de control (Subtareas)</label>
+                    <div id="checklist-container">
+                        <!-- Inputs added here -->
+                    </div>
+                    <button type="button" class="btn-small" onclick="addChecklistItem()">+ Añadir elemento</button>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de inicio</label>
+                    <input type="date" id="daily-start" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Repetir</label>
+                    <select id="daily-repeat" class="form-control">
+                        <option value="daily">Diariamente</option>
+                        <option value="weekly">Semanalmente</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Repetir en</label>
+                    <div class="week-days">
+                        <div class="day-circle active" onclick="toggleDay(this)">D</div>
+                        <div class="day-circle active" onclick="toggleDay(this)">L</div>
+                        <div class="day-circle active" onclick="toggleDay(this)">M</div>
+                        <div class="day-circle active" onclick="toggleDay(this)">M</div>
+                        <div class="day-circle active" onclick="toggleDay(this)">J</div>
+                        <div class="day-circle active" onclick="toggleDay(this)">V</div>
+                        <div class="day-circle active" onclick="toggleDay(this)">S</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- To-Do Specific Fields -->
+            <div id="fields-todo" class="hidden">
+                <div class="form-group">
+                    <label>Fecha límite</label>
+                    <input type="date" id="todo-date" class="form-control">
+                </div>
+            </div>
+
+            <!-- Reward Specific Fields -->
+            <div id="fields-reward" class="hidden">
+                <div class="form-group">
+                    <label>Coste (Oro)</label>
+                    <input type="number" id="reward-cost" class="form-control" value="10">
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="saveTask()">GUARDAR</button>
+            <button class="btn-danger hidden" id="btn-delete" onclick="deleteTask()">ELIMINAR</button>
+        </div>
+    </div>
+
+    <!-- AVATAR MODAL -->
+    <div id="modal-avatar" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Personalizar Avatar</h3>
+                <span onclick="closeModal('modal-avatar')" style="cursor:pointer">✕</span>
+            </div>
+            <div class="form-group">
+                <label>Color de Piel</label>
+                <select id="avatar-skin" class="form-control" onchange="updatePreviewAvatar()">
+                    <option value="#ffdbac">Claro</option>
+                    <option value="#e0ac69">Medio</option>
+                    <option value="#8d5524">Oscuro</option>
+                    <option value="#523826">Muy Oscuro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Color de Camisa</label>
+                <select id="avatar-shirt" class="form-control" onchange="updatePreviewAvatar()">
+                    <option value="#eb5757">Rojo</option>
+                    <option value="#2d9cdb">Azul</option>
+                    <option value="#27ae60">Verde</option>
+                    <option value="#f2c94c">Amarillo</option>
+                    <option value="#9b51e0">Violeta</option>
+                    <option value="#333333">Negro</option>
+                    <option value="#ffffff">Blanco</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Sombrero</label>
+                <select id="avatar-hat" class="form-control" onchange="updatePreviewAvatar()">
+                    <option value="none">Ninguno</option>
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Gafas</label>
+                <select id="avatar-glasses" class="form-control" onchange="updatePreviewAvatar()">
+                    <option value="none">Ninguno</option>
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Mascota</label>
+                <select id="avatar-pet" class="form-control" onchange="updatePreviewAvatar()">
+                    <option value="none">Ninguna</option>
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+            <div style="display:flex; justify-content:center; margin-bottom:16px; align-items:flex-end;">
+                <div class="avatar-wrapper">
+                    <div id="avatar-preview" class="pixel-grid" style="width:64px; height:64px; border:1px solid #555;">
+                    </div>
+                    <div id="avatar-preview-pet" class="pet-display"></div>
+                </div>
+            </div>
+            <button class="btn-primary" onclick="saveAvatar()">GUARDAR</button>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE ---
+        let state = {
+            user: {
+                name: "IVIX542",
+                level: 3,
+                health: 43,
+                maxHealth: 50,
+                xp: 9,
+                maxXp: 75,
+                gold: 350, // Bumped up for testing
+                gems: 20,
+                avatar: {
+                    skin: "#ffdbac",
+                    shirt: "#2d9cdb",
+                    hat: "none",
+                    glasses: "none",
+                    pet: "none"
+                },
+                inventory: []
+            },
+            habits: [
+                { id: 1, title: "Hábito difícil", notes: "", difficulty: "hard", positive: true, negative: true },
+                { id: 2, title: "Hábito intermedio", notes: "Hábito intermedio", difficulty: "medium", positive: true, negative: true }
+            ],
+            dailies: [
+                { id: 1, title: "Entrenamiento viernes", notes: "", completed: false, checklist: [] }
+            ],
+            todos: [
+                { id: 1, title: "Comprar leche", notes: "", completed: false, date: "" }
+            ],
+            rewards: [
+                { id: 1, title: "Ver un episodio", cost: 20 }
+            ],
+            shop: [
+                // Hats
+                { id: "hat_cowboy", name: "Sombrero Vaquero", price: 50, type: "hat", color: "#8d5524", category: "Sombreros" },
+                { id: "hat_wizard", name: "Sombrero Mago", price: 100, type: "hat", color: "#4f2a93", category: "Sombreros" },
+                { id: "hat_party", name: "Gorro Fiesta", price: 25, type: "hat", color: "#f2c94c", category: "Sombreros" },
+                { id: "hat_viking", name: "Casco Vikingo", price: 75, type: "hat", color: "#bdc3c7", category: "Sombreros" },
+                { id: "hat_crown", name: "Corona Real", price: 500, type: "hat", color: "#f1c40f", category: "Sombreros" },
+
+                // Glasses
+                { id: "glasses_sun", name: "Gafas de Sol", price: 40, type: "glasses", color: "#111111", category: "Gafas", emoji: "🕶️" },
+                { id: "glasses_3d", name: "Gafas 3D", price: 60, type: "glasses", color: "#e74c3c", category: "Gafas", emoji: "👓" },
+
+                // Pets
+                { id: "pet_wolf", name: "Lobo", price: 120, type: "pet", emoji: "🐺", category: "Mascotas" },
+                { id: "pet_dragon", name: "Dragón", price: 300, type: "pet", emoji: "🐉", category: "Mascotas" },
+                { id: "pet_cat", name: "Gato", price: 80, type: "pet", emoji: "🐱", category: "Mascotas" },
+                { id: "pet_dog", name: "Perro", price: 80, type: "pet", emoji: "🐶", category: "Mascotas" },
+                { id: "pet_unicorn", name: "Unicornio", price: 500, type: "pet", emoji: "🦄", category: "Mascotas" }
+            ]
+        };
+
+        // --- PERSISTENCE ---
+        function loadData() {
+            const saved = localStorage.getItem('habitica_v5_data');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                // Merge with default state to ensure new fields exist
+                state = { ...state, ...parsed, user: { ...state.user, ...parsed.user, avatar: { ...state.user.avatar, ...parsed.user.avatar } } };
+                // Ensure shop is always latest from code (to show new items)
+                const savedInventory = parsed.user.inventory || [];
+                state.user.inventory = savedInventory;
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('habitica_v5_data', JSON.stringify(state));
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderHeader() {
+            document.getElementById('health-text').textContent = `${state.user.health} / ${state.user.maxHealth}`;
+            document.getElementById('health-bar').style.width = `${(state.user.health / state.user.maxHealth) * 100}%`;
+
+            document.getElementById('xp-text').textContent = `${state.user.xp} / ${state.user.maxXp}`;
+            document.getElementById('xp-bar').style.width = `${(state.user.xp / state.user.maxXp) * 100}%`;
+
+            document.getElementById('gold-text').textContent = state.user.gold;
+            document.getElementById('gem-text').textContent = state.user.gems;
+
+            renderAvatar('header-avatar', state.user.avatar);
+            document.getElementById('header-pet').textContent = getPetEmoji(state.user.avatar.pet);
+        }
+
+        function getPetEmoji(petId) {
+            if (!petId || petId === 'none') return '';
+            const item = state.shop.find(i => i.id === petId);
+            return item ? item.emoji : '';
+        }
+
+        function renderAvatar(elementId, avatarData) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            const skin = avatarData.skin;
+            const shirt = avatarData.shirt;
+            const hatColor = avatarData.hat !== 'none' ? getHatColor(avatarData.hat) : 'transparent';
+            const glassesItem = state.shop.find(i => i.id === avatarData.glasses);
+            const hasGlasses = glassesItem !== undefined;
+            const glassesColor = hasGlasses ? glassesItem.color : 'transparent';
+
+            // 8x8 Grid
+            // 0: Transparent
+            // 1: Skin
+            // 2: Shirt
+            // 3: Hat
+            // 4: Eyes (Black)
+            // 5: Glasses
+
+            const map = [
+                0, 0, 0, 3, 3, 0, 0, 0,
+                0, 0, 3, 3, 3, 3, 0, 0,
+                0, 0, 1, 1, 1, 1, 0, 0,
+                0, 0, 1, 4, 1, 4, 0, 0, // Row 3: Eyes
+                0, 0, 1, 1, 1, 1, 0, 0,
+                0, 1, 2, 2, 2, 2, 1, 0,
+                0, 1, 2, 2, 2, 2, 1, 0,
+                0, 0, 2, 2, 2, 2, 0, 0
+            ];
+
+            map.forEach((pixelType, index) => {
+                const div = document.createElement('div');
+                div.className = 'pixel';
+                let color = 'transparent';
+
+                // Base layers
+                if (pixelType === 1) color = skin;
+                else if (pixelType === 2) color = shirt;
+                else if (pixelType === 3) color = hatColor;
+                else if (pixelType === 4) color = 'black';
+
+                // Glasses Overlay (Rows 3, indices 24-31)
+                if (hasGlasses) {
+                    // Simple glasses logic: cover eyes and bridge
+                    if (index === 27 || index === 29) color = glassesColor; // Lenses over eyes
+                    if (index === 28) color = glassesColor; // Bridge
+                    if (index === 26 || index === 30) color = glassesColor; // Sides
+                }
+
+                div.style.backgroundColor = color;
+                container.appendChild(div);
+            });
+        }
+
+        function getHatColor(hatId) {
+            const item = state.shop.find(i => i.id === hatId);
+            return item ? item.color : 'transparent';
+        }
+
+        function renderHabits() {
+            const list = document.getElementById('habits-list');
+            list.innerHTML = '';
+            state.habits.forEach(habit => {
+                const card = document.createElement('div');
+                card.className = 'task-card';
+                const showPlus = habit.positive !== false;
+                const showMinus = habit.negative !== false;
+
+                card.innerHTML = `
+                    <button class="habit-btn plus ${showPlus ? '' : 'disabled'}" onclick="interactHabit(${habit.id}, 'plus')">+</button>
+                    <div class="task-content">
+                        <h3>${habit.title}</h3>
+                        ${habit.notes ? `<p class="text-sm text-muted">${habit.notes}</p>` : ''}
+                    </div>
+                    <button class="habit-btn minus ${showMinus ? '' : 'disabled'}" onclick="interactHabit(${habit.id}, 'minus')">-</button>
+                    <button class="btn-edit-task" onclick="openEditModal('habit', ${habit.id})">✎</button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderDailies() {
+            const list = document.getElementById('dailies-list');
+            list.innerHTML = '';
+            state.dailies.forEach(daily => {
+                const card = document.createElement('div');
+                card.className = `task-card ${daily.completed ? 'completed' : ''}`;
+
+                let checklistHtml = '';
+                if (daily.checklist && daily.checklist.length > 0) {
+                    const total = daily.checklist.length;
+                    const done = daily.checklist.filter(i => i.completed).length;
+                    checklistHtml = `<div class="text-xs text-muted" style="margin-top:4px;">${done}/${total}</div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="daily-check" onclick="toggleDaily(${daily.id})">
+                        <div class="checkbox"></div>
+                    </div>
+                    <div class="task-content">
+                        <h3>${daily.title}</h3>
+                        ${daily.notes ? `<p class="text-sm text-muted">${daily.notes}</p>` : ''}
+                        ${checklistHtml}
+                    </div>
+                    <button class="btn-edit-task" onclick="openEditModal('daily', ${daily.id})">✎</button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderTodos() {
+            const list = document.getElementById('todos-list');
+            list.innerHTML = '';
+            state.todos.forEach(todo => {
+                if (todo.completed) return; // Hide completed todos for now
+                const card = document.createElement('div');
+                card.className = 'task-card';
+                card.innerHTML = `
+                    <div class="daily-check" onclick="completeTodo(${todo.id})">
+                        <div class="checkbox"></div>
+                    </div>
+                    <div class="task-content">
+                        <h3>${todo.title}</h3>
+                        ${todo.notes ? `<p class="text-sm text-muted">${todo.notes}</p>` : ''}
+                        ${todo.date ? `<p class="text-xs text-muted">📅 ${todo.date}</p>` : ''}
+                    </div>
+                    <button class="btn-edit-task" onclick="openEditModal('todo', ${todo.id})">✎</button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function renderRewards() {
+            // Custom Rewards
+            const list = document.getElementById('rewards-custom-list');
+            list.innerHTML = '';
+            state.rewards.forEach(reward => {
+                const card = document.createElement('div');
+                card.className = 'task-card';
+                card.innerHTML = `
+                    <div class="task-content">
+                        <h3>${reward.title}</h3>
+                        <div class="text-sm" style="color:var(--accent-yellow)">${reward.cost} 🪙</div>
+                    </div>
+                    <button class="habit-btn plus" onclick="buyReward(${reward.id})">Buy</button>
+                    <button class="btn-edit-task" onclick="openEditModal('reward', ${reward.id})">✎</button>
+                `;
+                list.appendChild(card);
+            });
+
+            // Shop Categories
+            const shopContainer = document.getElementById('shop-container');
+            shopContainer.innerHTML = '';
+
+            const categories = [...new Set(state.shop.map(item => item.category))];
+
+            categories.forEach(cat => {
+                const header = document.createElement('h4');
+                header.className = 'shop-section-title';
+                header.textContent = cat;
+                shopContainer.appendChild(header);
+
+                const grid = document.createElement('div');
+                grid.className = 'shop-grid';
+
+                state.shop.filter(i => i.category === cat).forEach(item => {
+                    const owned = state.user.inventory.includes(item.id);
+                    const div = document.createElement('div');
+                    div.className = 'shop-item';
+
+                    let preview = '';
+                    if (item.type === 'hat') preview = `<div style="width:20px; height:20px; background:${item.color}; border-radius:2px;"></div>`;
+                    else if (item.type === 'glasses') preview = `<div style="font-size:24px;">${item.emoji}</div>`;
+                    else if (item.type === 'pet') preview = `<div style="font-size:24px;">${item.emoji}</div>`;
+
+                    div.innerHTML = `
+                        <div class="item-preview">${preview}</div>
+                        <div style="font-weight:bold; font-size:0.9rem;">${item.name}</div>
+                        <div class="text-sm text-muted">${item.price} 🪙</div>
+                        <button onclick="buyItem('${item.id}')" ${owned ? 'disabled' : ''}>
+                            ${owned ? 'Comprado' : 'Comprar'}
+                        </button>
+                    `;
+                    grid.appendChild(div);
+                });
+                shopContainer.appendChild(grid);
+            });
+        }
+
+        // --- LOGIC ---
+        function interactHabit(id, type) {
+            if (type === 'plus') {
+                state.user.xp += 5;
+                state.user.gold += 1;
+                checkLevelUp();
+            } else {
+                state.user.health -= 5;
+                checkDeath();
+            }
+            saveData();
+            renderHeader();
+        }
+
+        function toggleDaily(id) {
+            const daily = state.dailies.find(d => d.id === id);
+            if (daily) {
+                daily.completed = !daily.completed;
+                if (daily.completed) {
+                    state.user.xp += 10;
+                    state.user.gold += 2;
+                } else {
+                    state.user.xp -= 10;
+                    state.user.gold -= 2;
+                }
+                saveData();
+                renderDailies();
+                renderHeader();
+            }
+        }
+
+        function completeTodo(id) {
+            const todo = state.todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = true;
+                state.user.xp += 20;
+                state.user.gold += 5;
+                checkLevelUp();
+                saveData();
+                renderTodos();
+                renderHeader();
+            }
+        }
+
+        function buyReward(id) {
+            const reward = state.rewards.find(r => r.id === id);
+            if (state.user.gold >= reward.cost) {
+                state.user.gold -= reward.cost;
+                saveData();
+                renderHeader();
+                alert(`Disfruta tu recompensa: ${reward.title}`);
+            } else {
+                alert("No tienes suficiente oro.");
+            }
+        }
+
+        function buyItem(itemId) {
+            const item = state.shop.find(i => i.id === itemId);
+            if (state.user.gold >= item.price) {
+                state.user.gold -= item.price;
+                state.user.inventory.push(itemId);
+                saveData();
+                renderHeader();
+                renderRewards();
+                alert(`Compraste: ${item.name}`);
+            } else {
+                alert("No tienes suficiente oro.");
+            }
+        }
+
+        function checkLevelUp() {
+            if (state.user.xp >= state.user.maxXp) {
+                state.user.level++;
+                state.user.xp = 0;
+                state.user.health = state.user.maxHealth; // Heal on level up
+                alert("¡Subiste de nivel!");
+            }
+        }
+
+        function checkDeath() {
+            if (state.user.health <= 0) {
+                state.user.health = 50;
+                state.user.level = Math.max(1, state.user.level - 1);
+                state.user.gold = 0;
+                alert("¡Has muerto! Perdiste un nivel y tu oro.");
+            }
+        }
+
+        // --- FORM LOGIC ---
+        let selectedDifficulty = 'easy';
+        let editingId = null;
+        let editingType = null;
+
+        function toggleTaskFields() {
+            const type = document.getElementById('task-type').value;
+
+            ['habit', 'daily', 'todo', 'reward'].forEach(t => {
+                const el = document.getElementById(`fields-${t}`);
+                if (el) el.classList.add('hidden');
+            });
+
+            const activeEl = document.getElementById(`fields-${type}`);
+            if (activeEl) activeEl.classList.remove('hidden');
+        }
+
+        function toggleBtn(btn) { btn.classList.toggle('active'); }
+        function selectDifficulty(btn, level) {
+            document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedDifficulty = level;
+        }
+        function toggleDay(btn) { btn.classList.toggle('active'); }
+
+        function addChecklistItem(text = '', completed = false) {
+            const container = document.getElementById('checklist-container');
+            const div = document.createElement('div');
+            div.className = 'checklist-item';
+            div.innerHTML = `
+                <input type="text" class="form-control checklist-input" placeholder="Elemento de lista" value="${text}">
+                <button class="btn-small" onclick="this.parentElement.remove()" style="background:var(--accent-red)">✕</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function saveTask() {
+            const title = document.getElementById('task-title').value;
+            const notes = document.getElementById('task-notes').value;
+            const type = document.getElementById('task-type').value;
+
+            if (!title) return;
+
+            let item = {};
+            if (editingId) {
+                // Find existing item
+                if (editingType === 'habit') item = state.habits.find(i => i.id === editingId);
+                else if (editingType === 'daily') item = state.dailies.find(i => i.id === editingId);
+                else if (editingType === 'todo') item = state.todos.find(i => i.id === editingId);
+                else if (editingType === 'reward') item = state.rewards.find(i => i.id === editingId);
+            } else {
+                item.id = Date.now();
+            }
+
+            item.title = title;
+            item.notes = notes;
+
+            if (type === 'habit') {
+                item.difficulty = selectedDifficulty;
+                item.positive = document.getElementById('btn-pos').classList.contains('active');
+                item.negative = document.getElementById('btn-neg').classList.contains('active');
+                item.reset = document.getElementById('habit-reset').value;
+                if (!editingId) state.habits.push(item);
+            } else if (type === 'daily') {
+                const checklist = [];
+                document.querySelectorAll('.checklist-input').forEach(input => {
+                    if (input.value) checklist.push({ text: input.value, completed: false });
+                });
+                item.checklist = checklist;
+                item.startDate = document.getElementById('daily-start').value;
+                item.repeat = document.getElementById('daily-repeat').value;
+                if (!editingId) {
+                    item.completed = false;
+                    state.dailies.push(item);
+                }
+            } else if (type === 'todo') {
+                item.date = document.getElementById('todo-date').value;
+                if (!editingId) {
+                    item.completed = false;
+                    state.todos.push(item);
+                }
+            } else if (type === 'reward') {
+                item.cost = parseInt(document.getElementById('reward-cost').value) || 10;
+                if (!editingId) state.rewards.push(item);
+            }
+
+            saveData();
+            closeModal('modal-create');
+            renderAll();
+        }
+
+        function deleteTask() {
+            if (!editingId || !editingType) return;
+
+            if (confirm("¿Estás seguro de eliminar esta tarea?")) {
+                if (editingType === 'habit') state.habits = state.habits.filter(i => i.id !== editingId);
+                else if (editingType === 'daily') state.dailies = state.dailies.filter(i => i.id !== editingId);
+                else if (editingType === 'todo') state.todos = state.todos.filter(i => i.id !== editingId);
+                else if (editingType === 'reward') state.rewards = state.rewards.filter(i => i.id !== editingId);
+
+                saveData();
+                closeModal('modal-create');
+                renderAll();
+            }
+        }
+
+        function saveAvatar() {
+            state.user.avatar.skin = document.getElementById('avatar-skin').value;
+            state.user.avatar.shirt = document.getElementById('avatar-shirt').value;
+            state.user.avatar.hat = document.getElementById('avatar-hat').value;
+            state.user.avatar.glasses = document.getElementById('avatar-glasses').value;
+            state.user.avatar.pet = document.getElementById('avatar-pet').value;
+            saveData();
+            renderHeader();
+            closeModal('modal-avatar');
+        }
+
+        function updatePreviewAvatar() {
+            const tempAvatar = {
+                skin: document.getElementById('avatar-skin').value,
+                shirt: document.getElementById('avatar-shirt').value,
+                hat: document.getElementById('avatar-hat').value,
+                glasses: document.getElementById('avatar-glasses').value,
+                pet: document.getElementById('avatar-pet').value
+            };
+            renderAvatar('avatar-preview', tempAvatar);
+            document.getElementById('avatar-preview-pet').textContent = getPetEmoji(tempAvatar.pet);
+        }
+
+        // --- MODALS ---
+        function openCreateModal() {
+            editingId = null;
+            editingType = null;
+            document.getElementById('modal-title').textContent = "Crear Tarea";
+            document.getElementById('btn-delete').classList.add('hidden');
+            document.getElementById('task-type').disabled = false;
+
+            // Reset fields
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-notes').value = '';
+            document.getElementById('checklist-container').innerHTML = '';
+
+            document.getElementById('modal-create').classList.add('open');
+            toggleTaskFields();
+        }
+
+        function openEditModal(type, id) {
+            editingId = id;
+            editingType = type;
+            document.getElementById('modal-title').textContent = "Editar Tarea";
+            document.getElementById('btn-delete').classList.remove('hidden');
+            document.getElementById('task-type').value = type;
+            document.getElementById('task-type').disabled = true; // Cannot change type when editing
+
+            let item;
+            if (type === 'habit') item = state.habits.find(i => i.id === id);
+            else if (type === 'daily') item = state.dailies.find(i => i.id === id);
+            else if (type === 'todo') item = state.todos.find(i => i.id === id);
+            else if (type === 'reward') item = state.rewards.find(i => i.id === id);
+
+            if (item) {
+                document.getElementById('task-title').value = item.title;
+                document.getElementById('task-notes').value = item.notes || '';
+
+                if (type === 'habit') {
+                    // Set habit fields
+                    if (item.positive) document.getElementById('btn-pos').classList.add('active');
+                    else document.getElementById('btn-pos').classList.remove('active');
+
+                    if (item.negative) document.getElementById('btn-neg').classList.add('active');
+                    else document.getElementById('btn-neg').classList.remove('active');
+
+                    selectDifficulty(document.querySelector(`.difficulty-btn[title="${getDiffTitle(item.difficulty)}"]`), item.difficulty);
+                } else if (type === 'daily') {
+                    document.getElementById('checklist-container').innerHTML = '';
+                    if (item.checklist) item.checklist.forEach(i => addChecklistItem(i.text));
+                } else if (type === 'todo') {
+                    document.getElementById('todo-date').value = item.date || '';
+                } else if (type === 'reward') {
+                    document.getElementById('reward-cost').value = item.cost;
+                }
+            }
+
+            document.getElementById('modal-create').classList.add('open');
+            toggleTaskFields();
+        }
+
+        function getDiffTitle(diff) {
+            if (diff === 'trivial') return 'Trivial';
+            if (diff === 'easy') return 'Fácil';
+            if (diff === 'medium') return 'Intermedio';
+            if (diff === 'hard') return 'Difícil';
+            return 'Fácil';
+        }
+
+        function populateSelect(selectId, type) {
+            const select = document.getElementById(selectId);
+            select.innerHTML = '<option value="none">Ninguno</option>';
+            state.user.inventory.forEach(itemId => {
+                const item = state.shop.find(i => i.id === itemId);
+                if (item && item.type === type) {
+                    const opt = document.createElement('option');
+                    opt.value = item.id;
+                    opt.textContent = item.name;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        function openAvatarModal() {
+            populateSelect('avatar-hat', 'hat');
+            populateSelect('avatar-glasses', 'glasses');
+            populateSelect('avatar-pet', 'pet');
+
+            document.getElementById('avatar-skin').value = state.user.avatar.skin;
+            document.getElementById('avatar-shirt').value = state.user.avatar.shirt;
+            document.getElementById('avatar-hat').value = state.user.avatar.hat;
+            document.getElementById('avatar-glasses').value = state.user.avatar.glasses || 'none';
+            document.getElementById('avatar-pet').value = state.user.avatar.pet || 'none';
+
+            updatePreviewAvatar();
+            document.getElementById('modal-avatar').classList.add('open');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        // --- NAVIGATION ---
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                item.classList.add('active');
+                document.querySelectorAll('.view-section').forEach(view => view.classList.add('hidden'));
+                const targetId = item.getAttribute('data-target');
+                document.getElementById(targetId).classList.remove('hidden');
+            });
+        });
+
+        function renderAll() {
+            renderHeader();
+            renderHabits();
+            renderDailies();
+            renderTodos();
+            renderRewards();
+        }
+
+        // --- INIT ---
+        loadData();
+        renderAll();
+
+    </script>
+</body>
+
+</html>
